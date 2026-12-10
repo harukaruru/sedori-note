@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>せどりノート</title>
+<meta name="description" content="せどりの仕入れと販売を記録するアプリ。ログインすると、スマホでもPCでも同じ記録が見られます。">
+<meta name="theme-color" content="#d2a268">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+/* VOICE work, plain and exact
+   IDEA a parcel: cardboard band with a white shipping label
+   PICTURE the label's bar: where every yen of sales went
+   COLOUR cardboard, ink, indigo for profit, red for loss
+   TYPE Zen Kaku Gothic New 900 + 500
+   LAYOUT label on top, then the list of goods in one column */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15120e);--ink:light-dark(#1d1812,#f3ece2);--mut:light-dark(#665b4d,#b5a894);--line:light-dark(#ddd3c5,#3b3228);--box:light-dark(#d2a268,#5b3f20);--boxd:light-dark(#b98446,#452f17);--lab:light-dark(#fff,#211b14);--pro:light-dark(#2340a8,#93aaff);--los:light-dark(#bd1b2b,#ff8a8a);--soft:light-dark(#f5efe6,#231d16);--c1:light-dark(#8a5a24,#c8935a);--c2:light-dark(#cfa878,#8a6a45);--c3:light-dark(#e6d3b8,#574531)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+.in{max-width:1120px;margin:0 auto;padding:0 max(4vw,16px)}
+header{background:linear-gradient(90deg,transparent 48%,var(--boxd) 48%,var(--boxd) 52%,transparent 52%) var(--box);padding:18px 0 22px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+h1{font-size:26px;font-weight:900;line-height:1.1;margin:0;background:var(--box);padding-right:12px}
+h2{font-size:21px;font-weight:900;line-height:1.3;margin:0 0 4px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 12px}
+.label{background:var(--lab);border-radius:4px;padding:18px clamp(16px,3vw,30px) 20px;box-shadow:0 3px 0 rgb(0 0 0/.22)}
+.hero{display:flex;flex-wrap:wrap;gap:6px 36px;align-items:end;justify-content:space-between}
+.big{font-size:clamp(44px,9vw,68px);font-weight:900;line-height:1.05;letter-spacing:-.02em;color:var(--pro);white-space:nowrap}
+.big.neg,.neg{color:var(--los)}.pos{color:var(--pro)}
+.facts{display:flex;flex-wrap:wrap;gap:8px 26px;margin:0}
+.facts dt{font-size:14px;color:var(--mut)}.facts dd{margin:0;font-size:21px;font-weight:900;white-space:nowrap;line-height:1.25}
+.flow{display:grid;grid-template-columns:5.6em minmax(0,1fr) 6.4em;gap:10px;align-items:center;margin-top:8px}.flow i{display:block;height:32px;border-radius:2px}.flow .num{font-size:17px}.flow.t{border-top:2px solid var(--ink);padding-top:8px;font-weight:900}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:0 16px;cursor:pointer;font-weight:700}
+button:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--pro);outline-offset:2px}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main.in{padding-top:26px;padding-bottom:96px}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tools input{flex:1 1 200px}
+input,select{min-height:44px;border:1px solid var(--mut);border-radius:6px;background:var(--bg);padding:0 12px;width:100%;font-size:16px}
+.tools select{flex:0 1 170px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 4px;font-weight:500;background:none}
+.item:hover{background:var(--soft)}
+.item b{font-size:16px;overflow-wrap:anywhere}.item small{font-size:14px;color:var(--mut)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:0 8px;border-radius:3px;background:var(--soft);border:1px solid var(--line);margin-right:6px;color:var(--ink)}
+.tag.selling{background:var(--box);border-color:var(--boxd)}
+label{display:block;font-size:14px;font-weight:700;margin-bottom:12px}label input,label select{margin-top:4px;font-weight:500}
+dialog{border:0;border-radius:8px;background:var(--bg);color:var(--ink);padding:20px;width:min(520px,calc(100vw - 24px));max-height:92vh;overflow:auto}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.acts .pri{flex:1}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:480px;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 8px 8px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;z-index:9}
+#toast button{background:none;color:inherit;border-color:currentColor}
+#err{color:var(--los);font-weight:700;margin:0 0 8px}
+@media(max-width:600px){.flow{grid-template-columns:4.6em minmax(0,1fr) 6em;gap:8px}.flow i{height:26px}}
+#lform{max-width:480px;display:grid;gap:8px}#lform label{margin:0}#lform .sub,#lmsg{margin:0}#lmsg{color:var(--los);font-weight:700}
+.bk{margin-top:36px;padding-top:18px;border-top:1px solid var(--line)}.bk h2{margin-top:0}.bk p{margin:10px 0;overflow-wrap:anywhere}.bkrow{display:flex;flex-wrap:wrap;gap:8px}
+</style></head><body>
+<header><div class="in">
+<div class="top"><h1>せどりノート</h1><button class="pri" id="add" hidden>＋ 商品を追加</button></div>
+<div class="label" id="label" hidden><div class="hero"><div><div>売却済みの利益</div><div class="big" id="profit">—</div></div><dl class="facts" id="facts"></dl></div>
+<div id="flow"></div></div>
+</div></header>
+<main class="in">
+<p id="state">準備しています…</p>
+<form id="lform" novalidate hidden><h2>ログイン</h2><p class="sub">かぶみのり帳と同じアカウントを使えます。どの端末でも、同じアカウントなら同じ記録が見られます。</p>
+<label>メールアドレス<input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+<label>パスワード<input id="pw" name="password" type="password" autocomplete="current-password"></label>
+<p id="lmsg" role="alert"></p><button id="lin" class="pri">ログイン</button><button type="button" id="lnew">はじめての方：アカウントを作る</button><button type="button" id="lreset">パスワードを忘れた</button></form>
+<div id="items" hidden>
+<div class="chips" id="chips"></div>
+<div class="tools"><input id="q" type="search" placeholder="商品名で探す" aria-label="商品名で探す"><select id="sort" aria-label="並べ替え"><option value="no">登録順（新しい順）</option><option value="hi">利益が大きい順</option><option value="lo">利益が小さい順</option><option value="rate">利益率が高い順</option><option value="days">回転日数が長い順</option><option value="buy">購入額が高い順</option></select><button id="csv">表をコピー</button></div>
+<p class="sub" id="count"></p><div id="list"></div></div>
+<div id="bk" class="bk" hidden><div id="bkbox"><h2>バックアップ</h2><div class="bkrow"><button id="bkout">記録を書き出す</button><button id="bkin">記録を読み込む</button></div><input id="bkfile" type="file" accept=".json,application/json" hidden aria-label="バックアップファイル">
+<div id="bksure" hidden><p id="bkask"></p><div class="bkrow"><button id="bkyes" class="pri">読み込む</button><button id="bkno">やめる</button></div></div><p id="bkmsg" role="status"></p></div>
+<p>ログイン中：<span id="who"></span></p><button id="lout">ログアウト</button></div>
+</main>
+<dialog id="dlg"><form id="form"><h2 id="dtitle">商品を追加</h2><p class="sub" id="dprofit"></p><p id="err" role="alert"></p>
+<label>商品名<input id="f-name" maxlength="200" autocomplete="off"></label>
+<label>状態<select id="f-status"><option value="selling">販売中</option><option value="sold">売却済み</option></select></label>
+<div class="f2"><label>購入額<input id="f-buy" inputmode="numeric"></label><label><span id="pl">販売額</span><input id="f-price" inputmode="numeric"></label><label>送料<input id="f-ship" inputmode="numeric"></label><label>手数料（10%で自動）<input id="f-fee" inputmode="numeric"></label><label>購入日<input id="f-bought" type="date"></label><label>販売日<input id="f-sold" type="date"></label></div>
+<label>メモ<input id="f-note" maxlength="1000" autocomplete="off"></label>
+<div class="acts"><button type="button" id="del">削除</button><button type="button" id="cancel">やめる</button><button class="pri" id="save">保存</button></div></form></dialog>
+<div id="toast" role="status" hidden><span id="tmsg"></span><button id="undo">元に戻す</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const yen=n=>(n<0?'−':'')+'¥'+Math.abs(Math.round(n)).toLocaleString('ja-JP'),cls=n=>n<0?'neg':'pos',pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'—';
+const num=s=>{s=String(s).normalize('NFKC').replace(/[,\s¥円]/g,'');return s===''?null:/^\d+$/.test(s)?+s:NaN};
+const N=v=>Number.isFinite(v)?v:0,ST={selling:'販売中',sold:'売却済み'};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let token=0,db=null,rows=[],loaded=false,filter='all',cur=null,feeAuto=true,tt;
+const clean=(id,d)=>({id,no:N(d.no),name:String(d.name||'名前なし'),buy:N(d.buy),price:Number.isFinite(d.price)?d.price:null,ship:N(d.ship),fee:N(d.fee),bought:String(d.bought||''),sold:String(d.sold||''),status:d.status==='sold'?'sold':'selling',note:String(d.note||'')});
+const prof=r=>N(r.price)-r.buy-r.ship-r.fee,sum=(a,f)=>a.reduce((x,r)=>x+f(r),0);
+const days=r=>{const a=Date.parse(r.bought),b=Date.parse(r.status==='sold'?r.sold:today()),d=Math.round((b-a)/864e5);return d>=0?d:null};
+const toast=(m,undo)=>{$('tmsg').textContent=m;$('undo').hidden=!undo;$('undo').onclick=()=>{$('toast').hidden=true;undo()};$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,undo?9000:4000)};
+const put=(r,edit)=>{const{id,...d}=r;return edit?FS.updateDoc(docRef(id),d):FS.setDoc(docRef(id),d)};
+function draw(){
+ const s=rows.filter(r=>r.status==='sold'),st=rows.filter(r=>r.status!=='sold');
+ const sales=sum(s,r=>N(r.price)),p=sum(s,prof),buy=sum(s,r=>r.buy),ex=sum(s,r=>r.ship+r.fee);
+ const dd=s.filter(r=>days(r)!=null);
+ $('profit').textContent=yen(p);$('profit').className='big'+(p<0?' neg':'');
+ $('facts').innerHTML=[['売却済み',s.length+'件'],['全体利益率',pct(p,sales)],['販売中',st.length+'件'],['平均回転日数',dd.length?(sum(dd,days)/dd.length).toFixed(1)+'日':'—']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+ const lo=Math.min(0,p),w=sales-lo||1;
+ $('flow').innerHTML=[['販売額',0,sales,yen(sales),'--ink'],['購入費',sales-buy,sales,yen(-buy),'--c1'],['諸経費',p,sales-buy,yen(-ex),'--c2'],['利益',lo,Math.max(0,p),yen(p),p<0?'--los':'--pro']].map(([n,a,b,v,c],i)=>`<div class="flow ${i===3?'t':''}"><span>${n}</span><div><i style="margin-left:${(a-lo)/w*100}%;width:${(b-a)/w*100}%;background:var(${c})"></i></div><span class="num">${v}</span></div>`).join('');
+ list();
+}
+function view(){const q=$('q').value.normalize('NFKC').toLowerCase(),o=$('sort').value;
+ const f={no:(a,b)=>b.no-a.no,hi:(a,b)=>prof(b)-prof(a),lo:(a,b)=>prof(a)-prof(b),rate:(a,b)=>(b.price?prof(b)/b.price:-1e9)-(a.price?prof(a)/a.price:-1e9),days:(a,b)=>(days(b)??-1)-(days(a)??-1),buy:(a,b)=>b.buy-a.buy}[o];
+ return rows.filter(r=>(filter==='all'||r.status===filter)&&(r.name+' '+r.note).normalize('NFKC').toLowerCase().includes(q)).sort(f)}
+function list(){
+ $('chips').innerHTML=[['all','すべて'],...Object.entries(ST)].map(([k,n])=>`<button data-f="${k}" aria-pressed="${k===filter}">${n} ${k==='all'?rows.length:rows.filter(r=>r.status===k).length}</button>`).join('');
+ const v=view();$('count').textContent=v.length+'件　押すと直せます';
+ $('list').innerHTML=v.map(r=>`<button class="item" data-id="${esc(r.id)}"><b>${esc(r.name)}</b><b class="num ${r.price==null?'':cls(prof(r))}">${r.price==null?'—':(r.status==='sold'?'':'見込み ')+yen(prof(r))}</b><small><span class="tag ${r.status}">${ST[r.status]}</span>${yen(r.buy)}${r.price!=null?' → '+yen(r.price):' で購入'}<br>${days(r)==null?'回転日数 —':r.status==='sold'?'回転日数 '+days(r)+'日':'購入から'+days(r)+'日'}${r.note?'　'+esc(r.note):''}</small><small class="num">利益率 ${r.price?pct(prof(r),r.price):'—'}</small></button>`).join('')||'<p>当てはまる商品がありません。</p>';
+}
+const V=k=>$('f-'+k).value,F=['buy','price','ship','fee'];
+function read(){const o={};for(const k of F)o[k]=num(V(k));return o}
+function live(e){if(e&&e.target.id==='f-fee')feeAuto=false;const st=V('status');$('pl').textContent=st==='sold'?'販売額':'売りたい額';
+ if(e&&e.target.id==='f-price')feeAuto=true;
+ if(feeAuto){const p=num(V('price'));$('f-fee').value=p?Math.round(p*.1):''}
+ const o=read();$('dprofit').textContent=F.some(k=>Number.isNaN(o[k]))?'金額は0以上の数字で入れてください':o.price==null?'':(st==='sold'?'利益 ':'売れたときの利益 ')+yen(N(o.price)-N(o.buy)-N(o.ship)-N(o.fee))+'（利益率 '+pct(N(o.price)-N(o.buy)-N(o.ship)-N(o.fee),o.price)+'）';
+ if(e&&e.target.id==='f-status'&&st==='sold'&&!V('sold'))$('f-sold').value=today()}
+function open(r){token++;$('save').disabled=$('del').disabled=false;cur=r;feeAuto=!r;$('err').textContent='';$('dtitle').textContent=r?'商品を直す':'商品を追加';$('del').hidden=!r;$('f-name').value=r?r.name:'';$('f-status').value=r?r.status:'selling';for(const k of F)$('f-'+k).value=r&&r[k]!=null?r[k]:'';$('f-bought').value=r?r.bought:today();$('f-sold').value=r?r.sold:'';$('f-note').value=r?r.note:'';live();$('dlg').showModal()}
+const fail=x=>x&&x.code==='not-found'?'この商品は、ほかの端末で削除されています。':'保存できませんでした。通信を確かめて、もう一度押してください。';
+$('form').addEventListener('submit',async e=>{e.preventDefault();const o=read(),n=V('name').trim(),st=V('status');
+ const m=!n?'商品名を入れてください。':F.some(k=>Number.isNaN(o[k]))?'金額は0以上の数字で入れてください。':o.buy==null?'購入額を入れてください。':F.some(k=>o[k]>=1e12)?'金額が大きすぎます。':st==='sold'&&o.price==null?'売却済みの商品は、販売額を入れてください。':'';
+ $('err').textContent=m;if(m)return;
+ const r={id:cur?cur.id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),no:cur?cur.no:Math.max(0,...rows.map(x=>x.no))+1,name:n,buy:o.buy,price:o.price,ship:N(o.ship),fee:N(o.fee),bought:V('bought'),sold:V('sold'),status:st,note:V('note').trim()};
+ const tk=token,wt=setTimeout(()=>{if(tk===token)$('err').textContent='通信を待っています。つながるまで、この画面を開いたままにしてください。'},8000);
+ $('save').disabled=$('del').disabled=true;try{await put(r,!!cur);if(tk===token){$('dlg').close();toast('保存しました')}}catch(x){if(tk===token)$('err').textContent=fail(x)}clearTimeout(wt);if(tk===token)$('save').disabled=$('del').disabled=false});
+$('form').addEventListener('input',live);
+$('cancel').onclick=()=>$('dlg').close();
+$('del').onclick=async()=>{const r=cur,tk=token;$('save').disabled=$('del').disabled=true;try{await FS.deleteDoc(docRef(r.id));if(tk!==token)return;$('dlg').close();toast('「'+r.name+'」を削除しました',()=>put(r).catch(()=>toast(fail())))}catch(x){if(tk===token)$('err').textContent='削除できませんでした。もう一度押してください。'}if(tk===token)$('save').disabled=$('del').disabled=false};
+$('add').onclick=()=>loaded?open(null):toast('記録を読み込んでから追加できます');
+$('chips').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;list()}};
+$('list').onclick=e=>{const b=e.target.closest('[data-id]');if(b)open(rows.find(r=>r.id===b.dataset.id))};
+$('q').oninput=list;$('sort').onchange=list;
+$('csv').onclick=async()=>{const t=[['商品名','状態','購入額','販売額','送料','手数料','利益','購入日','販売日','回転日数','メモ'],...view().map(r=>[r.name,ST[r.status],r.buy,r.price??'',r.ship,r.fee,prof(r),r.bought,r.sold,days(r)??'',r.note])].map(a=>a.map(x=>String(x).replace(/[\t\n]/g,' ')).join('\t')).join('\n');try{await navigator.clipboard.writeText(t);toast('コピーしました。Excelに貼り付けられます')}catch(e){toast('コピーできませんでした')}};
+
+/* 同期：ログインした本人の場所（users/本人/sedori）にだけ読み書きする */
+const SDK='https://www.gstatic.com/firebasejs/12.12.0/';
+const CONFIG={apiKey:'AIzaSyBGcHzUrG3sHhIfOKA73KifgkftW1ow1TU',authDomain:'kabuminori-95cda.firebaseapp.com',projectId:'kabuminori-95cda',appId:'1:66283690993:web:0dc1f72b75528a1440c250'}; /* 公開してよい接続先の情報。記録を守るのは保存先のルール */
+let FA,FS,auth,user=null,unsub=null,synced=false,slow,incoming=null,busy=false,lbusy=false;
+const docRef=id=>FS.doc(db,'users',user.uid,'sedori',id);
+const state=m=>{$('state').textContent=m;$('state').hidden=!m};
+const say=m=>{$('bkmsg').textContent=m};
+const show=()=>{const on=!!user&&loaded;$('label').hidden=$('items').hidden=$('add').hidden=$('bkbox').hidden=!on;$('bk').hidden=!user};
+function wipe(){token++;rows=[];loaded=synced=false;incoming=null;cur=null;filter='all';
+ if($('dlg').open)$('dlg').close();clearTimeout(tt);$('toast').hidden=true;$('tmsg').textContent='';$('undo').onclick=null;$('form').reset();$('q').value='';
+ for(const x of['facts','flow','chips','list','count','dprofit','err','who','bkask','bkmsg'])$(x).textContent='';$('profit').textContent='—';$('bksure').hidden=true;$('bkyes').disabled=false}
+function enter(u){
+ if(unsub){unsub();unsub=null}clearTimeout(slow);wipe();busy=false;user=u;$('lform').hidden=!!u;state('');
+ if(u){$('who').textContent=u.email;$('email').value='';$('pw').value='';state('記録を読み込んでいます…');
+  slow=setTimeout(()=>state('読み込みに時間がかかっています。通信を確かめてください。'),10000);
+  unsub=FS.onSnapshot(FS.collection(db,'users',u.uid,'sedori'),{includeMetadataChanges:true},s=>{
+   if(!s.metadata.fromCache){synced=true;clearTimeout(slow);state('')}else if(synced)state('いまは通信できていません。表示が最新でないことがあります。');
+   if(!synced)return;rows=s.docs.map(d=>clean(d.id,d.data()));loaded=true;draw();show()
+  },()=>{clearTimeout(slow);wipe();show();state('記録を読み込めませんでした。ページを開き直してください。')})}
+ show();
+}
+const AUTHMSG={'auth/invalid-credential':'メールアドレスかパスワードが違います。','auth/wrong-password':'メールアドレスかパスワードが違います。','auth/user-not-found':'メールアドレスかパスワードが違います。','auth/invalid-email':'メールアドレスを確認してください。','auth/email-already-in-use':'このメールアドレスは登録済みです。「ログイン」を押してください。','auth/weak-password':'パスワードをもっと長くしてください。','auth/password-does-not-meet-requirements':'パスワードをもっと長くしてください。','auth/too-many-requests':'何度も間違えたため一時的に止められています。しばらくしてからお試しください。','auth/network-request-failed':'通信できませんでした。通信状態を確認してください。','auth/operation-not-allowed':'新しいアカウントの登録は締め切っています。','auth/admin-restricted-operation':'新しいアカウントの登録は締め切っています。'};
+async function doAuth(f,ok){const m=$('email').value.trim(),p=$('pw').value;$('lmsg').textContent='';if(lbusy||!auth)return;
+ if(!/^\S+@\S+\.\S+$/.test(m)){$('lmsg').textContent='メールアドレスを入れてください。';return}
+ lbusy=true;const B=['lin','lnew','lreset'];for(const b of B)$(b).disabled=true;
+ try{await f(m,p);$('lmsg').textContent=ok||''}catch(e){$('lmsg').textContent=AUTHMSG[e.code]||'うまくいきませんでした。もう一度お試しください。'}
+ lbusy=false;for(const b of B)$(b).disabled=false}
+$('lform').onsubmit=e=>{e.preventDefault();doAuth((m,p)=>FA.signInWithEmailAndPassword(auth,m,p))};
+$('lnew').onclick=()=>{if($('pw').value.length<8){$('lmsg').textContent='新しく決めたパスワードを8文字以上で入れてから押してください。';return}doAuth((m,p)=>FA.createUserWithEmailAndPassword(auth,m,p))};
+$('lreset').onclick=()=>doAuth(m=>FA.sendPasswordResetEmail(auth,m),'登録済みなら、パスワードを決め直すメールが届きます。');
+$('lout').onclick=()=>FA.signOut(auth);
+/* 書き出しと読み込み */
+const day=s=>s===''||(/^\d{4}-\d\d-\d\d$/.test(s)&&!Number.isNaN(Date.parse(s)));
+const yn=v=>v==null||(Number.isSafeInteger(v)&&v>=0&&v<1e12);
+const okRec=d=>d&&typeof d.id==='string'&&/^[\w-]{1,60}$/.test(d.id)&&!/^__.*__$/.test(d.id)&&typeof d.name==='string'&&d.name.trim()&&d.name.length<=200&&(d.note==null||typeof d.note==='string'&&d.note.length<=1000)&&['buy','price','ship','fee'].every(k=>yn(d[k]))&&yn(d.no)&&day(d.bought??'')&&day(d.sold??'');
+$('bkout').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({app:'sedori-note',version:1,records:rows},null,1)],{type:'application/json'})),x=document.createElement('a');x.href=u;x.download='sedori-note-'+today()+'.json';document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);say(rows.length+'件を書き出しました。ファイルは「ダウンロード」に入ります。')};
+$('bkin').onclick=()=>$('bkfile').click();
+$('bkfile').onchange=async e=>{const f=e.target.files[0],u=user;e.target.value='';if(!f)return;incoming=null;$('bksure').hidden=true;
+ try{if(f.size>2e7)throw 0;const j=JSON.parse(await f.text());if(user!==u||!synced)return;
+  if(j?.app!=='sedori-note'||!Array.isArray(j.records)||!j.records.every(okRec)||new Set(j.records.map(r=>r.id)).size!==j.records.length)throw 0;
+  const all=j.records.map(r=>clean(r.id,r)),have=new Set(rows.map(r=>r.id)),l=all.filter(r=>!have.has(r.id)),n=all.length-l.length;
+  if(!l.length){say('追加する記録はありません。'+(n?n+'件はすでに入っています。':''));return}
+  incoming=l;$('bkask').textContent=l.length+'件を追加します。'+(n?'すでにある'+n+'件はそのままです。':'')+'（購入額の合計 '+yen(sum(l,r=>r.buy))+'、売却済みの利益 '+yen(sum(l.filter(r=>r.status==='sold'),prof))+'）';$('bksure').hidden=false;say('')
+ }catch(x){say('読み込めませんでした。せどりノートの書き出しファイルを選んでください。')}};
+$('bkno').onclick=()=>{incoming=null;$('bksure').hidden=true};
+$('bkyes').onclick=async()=>{if(!incoming||busy||!synced)return;const u=user,have=new Set(rows.map(r=>r.id)),l=incoming.filter(r=>!have.has(r.id));busy=true;$('bkyes').disabled=true;say('読み込んでいます…');
+ try{for(let i=0;i<l.length;i+=400){const b=FS.writeBatch(db);for(const{id,...d}of l.slice(i,i+400))b.set(FS.doc(db,'users',u.uid,'sedori',id),d);await b.commit()}
+  if(user===u){incoming=null;$('bksure').hidden=true;say(l.length+'件を追加しました。')}}
+ catch(x){if(user===u)say('保存できませんでした。通信を確かめて、もう一度押してください。')}
+ if(user===u){busy=false;$('bkyes').disabled=false}};
+(async()=>{
+ slow=setTimeout(()=>state('読み込みに時間がかかっています。通信を確かめてください。'),10000);
+ const[P,a,f]=await Promise.all(['app','auth','firestore'].map(m=>import(SDK+'firebase-'+m+'.js')));
+ FA=a;FS=f;const app=P.initializeApp(CONFIG);
+ auth=FA.initializeAuth(app,{persistence:[FA.indexedDBLocalPersistence,FA.browserLocalPersistence,FA.inMemoryPersistence]});
+ auth.languageCode='ja';db=FS.initializeFirestore(app,{});FA.onAuthStateChanged(auth,enter);
+})().catch(()=>{clearTimeout(slow);state('読み込めませんでした。通信を確かめて、ページを開き直してください。')});
+}
+</script></body></html>
