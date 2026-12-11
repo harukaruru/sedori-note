@@ -62,9 +62,15 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 @media(max-width:600px){.flow{grid-template-columns:4.6em minmax(0,1fr) 6em;gap:8px}.flow i{height:26px}}
 #lform{max-width:480px;display:grid;gap:8px}#lform label{margin:0}#lform .sub,#lmsg{margin:0}#lmsg{color:var(--los);font-weight:700}
 .bk{margin-top:36px;padding-top:18px;border-top:1px solid var(--line)}.bk h2{margin-top:0}.bk p{margin:10px 0;overflow-wrap:anywhere}.bkrow{display:flex;flex-wrap:wrap;gap:8px}
+.nav{display:flex;gap:6px;margin-bottom:14px}.nav a{min-height:44px;padding:0 20px;display:flex;align-items:center;border-radius:6px;background:var(--lab);color:var(--ink);font-weight:700;text-decoration:none}.nav a[aria-current]{background:var(--ink);color:var(--bg)}
+#an section{margin-bottom:40px}#an .facts{margin:10px 0 36px}
+.ar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 6em;gap:2px 14px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:8px 4px;font-weight:500;min-height:48px}
+button.ar:hover{background:var(--soft)}.ar span{overflow-wrap:anywhere;line-height:1.35}.ar small{display:block;font-size:14px;color:var(--mut)}.ar i{display:block;height:20px;min-width:2px;border-radius:2px}
+@media(max-width:600px){.ar{grid-template-columns:minmax(0,1fr) auto}.ar .tr{grid-column:1/-1;grid-row:2}.ar i{height:14px}}
 </style></head><body>
 <header><div class="in">
 <div class="top"><h1>せどりノート</h1><button class="pri" id="add" hidden>＋ 商品を追加</button></div>
+<nav class="nav" id="nav" aria-label="ページ" hidden><a href="#goods" aria-current="page">商品</a><a href="#analysis">解析</a></nav>
 <div class="label" id="label" hidden><div class="hero"><div><div>売却済みの利益</div><div class="big" id="profit">—</div></div><dl class="facts" id="facts"></dl></div>
 <div id="flow"></div></div>
 </div></header>
@@ -78,8 +84,9 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 <div class="chips" id="chips"></div>
 <div class="tools"><input id="q" type="search" placeholder="商品名で探す" aria-label="商品名で探す"><select id="sort" aria-label="並べ替え"><option value="no">登録順（新しい順）</option><option value="hi">利益が大きい順</option><option value="lo">利益が小さい順</option><option value="rate">利益率が高い順</option><option value="days">回転日数が長い順</option><option value="buy">購入額が高い順</option></select><button id="csv">表をコピー</button></div>
 <p class="sub" id="count"></p><div id="list"></div></div>
+<div id="an" hidden></div>
 <div id="bk" class="bk" hidden><div id="bkbox"><h2>バックアップ</h2><div class="bkrow"><button id="bkout">記録を書き出す</button><button id="bkin">記録を読み込む</button></div><input id="bkfile" type="file" accept=".json,application/json" hidden aria-label="バックアップファイル">
-<div id="bksure" hidden><p id="bkask"></p><div class="bkrow"><button id="bkyes" class="pri">読み込む</button><button id="bkno">やめる</button></div></div><p id="bkmsg" role="status"></p></div>
+<div id="bksure" hidden><p id="bkask"></p><div class="bkrow"><button id="bkyes" class="pri">読み込む</button><button id="bknew" hidden>新しい分だけ追加</button><button id="bkno">やめる</button></div></div><p id="bkmsg" role="status"></p></div>
 <p>ログイン中：<span id="who"></span></p><button id="lout">ログアウト</button></div>
 </main>
 <dialog id="dlg"><form id="form"><h2 id="dtitle">商品を追加</h2><p class="sub" id="dprofit"></p><p id="err" role="alert"></p>
@@ -107,10 +114,33 @@ function draw(){
  const sales=sum(s,r=>N(r.price)),p=sum(s,prof),buy=sum(s,r=>r.buy),ex=sum(s,r=>r.ship+r.fee);
  const dd=s.filter(r=>days(r)!=null);
  $('profit').textContent=yen(p);$('profit').className='big'+(p<0?' neg':'');
- $('facts').innerHTML=[['売却済み',s.length+'件'],['全体利益率',pct(p,sales)],['販売中',st.length+'件'],['平均回転日数',dd.length?(sum(dd,days)/dd.length).toFixed(1)+'日':'—']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+ $('facts').innerHTML=[['売却済み',s.length+'件'],['全体利益率',pct(p,sales)],['販売中',st.length+'件'],['販売中の購入額',yen(sum(st,r=>r.buy))],['平均回転日数',dd.length?(sum(dd,days)/dd.length).toFixed(1)+'日':'—']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
  const lo=Math.min(0,p),w=sales-lo||1;
  $('flow').innerHTML=[['販売額',0,sales,yen(sales),'--ink'],['購入費',sales-buy,sales,yen(-buy),'--c1'],['諸経費',p,sales-buy,yen(-ex),'--c2'],['利益',lo,Math.max(0,p),yen(p),p<0?'--los':'--pro']].map(([n,a,b,v,c],i)=>`<div class="flow ${i===3?'t':''}"><span>${n}</span><div><i style="margin-left:${(a-lo)/w*100}%;width:${(b-a)/w*100}%;background:var(${c})"></i></div><span class="num">${v}</span></div>`).join('');
- list();
+ list();ana();
+}
+let rank='top';
+function ana(){
+ const s=rows.filter(r=>r.status==='sold').sort((a,b)=>prof(b)-prof(a)),st=rows.filter(r=>r.status!=='sold').sort((a,b)=>b.buy-a.buy);
+ if(!s.length&&!st.length){$('an').innerHTML='<p>商品を追加すると、ここに解析が出ます。</p>';return}
+ const bars=(a,col)=>{const lo=Math.min(0,...a.map(x=>x.v)),w=Math.max(0,...a.map(x=>x.v))-lo||1;return a.map(x=>{const t=x.id?'button':'div';return `<${t} class="ar"${x.id?` data-id="${esc(x.id)}"`:''}><span>${esc(x.n)}${x.s?`<small>${esc(x.s)}</small>`:''}</span><span class="tr"><i style="margin-left:${(Math.min(0,x.v)-lo)/w*100}%;width:${Math.abs(x.v)/w*100}%;background:var(${x.v<0?'--los':col})"></i></span><span class="num">${x.none?'—':yen(x.v)}</span></${t}>`}).join('')};
+ const sec=(h,p,b)=>`<section><h2>${h}</h2><p class="sub">${p}</p>${b}</section>`;
+ let out='';
+ if(s.length){
+  const p=sum(s,prof),cost=sum(s,r=>r.buy),top=sum(s.slice(0,3),prof),m=s.length>>1,med=s.length%2?prof(s[m]):(prof(s[m-1])+prof(s[m]))/2,minus=s.filter(r=>prof(r)<0);
+  out+=`<h2>${s.length>3&&p>0&&top<=p?'利益の'+pct(top,p)+'は、上位3品が稼いでいます':'売却済み'+s.length+'件の成績'}</h2><dl class="facts">${[['1件の平均利益',yen(p/s.length)],['利益の中央値',yen(med)],['購入額に対する利益',pct(p,cost)],['赤字の商品',minus.length+'件']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+  const rk=rank==='top'?s.slice(0,10):s.slice(-10).reverse();
+  out+=sec('商品別の利益','売却済みの商品。押すと直せます',`<div class="chips">${[['top','上位10件'],['low','下位10件']].map(([k,n])=>`<button data-rank="${k}" aria-pressed="${k===rank}">${n}</button>`).join('')}</div>`+bars(rk.map(r=>({id:r.id,n:r.name,v:prof(r),s:yen(r.buy)+' → '+yen(N(r.price))})),'--pro'));
+  const bd=[[0,500,'¥500未満'],[500,1000,'¥500〜999'],[1000,3000,'¥1,000〜2,999'],[3000,10000,'¥3,000〜9,999'],[10000,Infinity,'¥10,000以上']].map(([a,b,n])=>{const g=s.filter(r=>r.buy>=a&&r.buy<b);return{n,g,v:g.length?sum(g,prof)/g.length:0}}).filter(x=>x.g.length).map(x=>({n:x.n,v:x.v,s:x.g.length+'件　購入額に対する利益 '+pct(sum(x.g,prof),sum(x.g,r=>r.buy))}));
+  out+=sec('購入額ごとの平均利益','いくらで仕入れた商品が、1件あたりいくら儲かったか',bars(bd,'--pro'));
+  const dt=s.filter(r=>/^\d{4}-(0[1-9]|1[0-2])/.test(r.sold)),mo={},miss=s.length-dt.length;dt.forEach(r=>(mo[r.sold.slice(0,7)]??=[]).push(r));
+  const ks=Object.keys(mo).sort(),all=[];if(ks.length){let [y,k]=ks[0].split('-').map(Number);for(let i=0;i<600;i++){const t=y+'-'+String(k).padStart(2,'0');all.push(t);if(t>=ks[ks.length-1])break;if(++k>12){k=1;y++}}}
+  const ms=all.slice(-12).map(t=>{const g=mo[t]||[];return{n:t.slice(0,4)+'年'+(+t.slice(5))+'月',v:sum(g,prof),s:g.length+'件',none:!g.length}});
+  out+=sec('月別の利益',miss?`販売日のある${dt.length}件だけの集計です。残り${miss}件は、販売日を入れると加わります`:'販売日で集計、最近12か月まで',ms.length?bars(ms,'--pro'):'<p>販売日の入った商品がまだありません。</p>');
+ }
+ if(st.length){const np=st.filter(r=>r.price==null);
+  out+=sec('販売中の商品にかかっているお金',np.length?`売りたい額が未入力の商品が${np.length}件、購入額で${yen(sum(np,r=>r.buy))}あります`:'購入額が高い順',bars(st.map(r=>({id:r.id,n:r.name,v:r.buy,s:r.price==null?'売りたい額 未入力':'売れたときの利益 '+yen(prof(r))})),'--c1'))}
+ $('an').innerHTML=out;
 }
 function view(){const q=$('q').value.normalize('NFKC').toLowerCase(),o=$('sort').value;
  const f={no:(a,b)=>b.no-a.no,hi:(a,b)=>prof(b)-prof(a),lo:(a,b)=>prof(a)-prof(b),rate:(a,b)=>(b.price?prof(b)/b.price:-1e9)-(a.price?prof(a)/a.price:-1e9),days:(a,b)=>(days(b)??-1)-(days(a)??-1),buy:(a,b)=>b.buy-a.buy}[o];
@@ -141,6 +171,8 @@ $('del').onclick=async()=>{const r=cur,tk=token;$('save').disabled=$('del').disa
 $('add').onclick=()=>loaded?open(null):toast('記録を読み込んでから追加できます');
 $('chips').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;list()}};
 $('list').onclick=e=>{const b=e.target.closest('[data-id]');if(b)open(rows.find(r=>r.id===b.dataset.id))};
+$('an').onclick=e=>{const k=e.target.closest('[data-rank]');if(k){rank=k.dataset.rank;ana();$('an').querySelector(`[data-rank=${rank}]`).focus();return}const b=e.target.closest('[data-id]');if(b)open(rows.find(r=>r.id===b.dataset.id))};
+addEventListener('hashchange',()=>{show();scrollTo(0,0)});
 $('q').oninput=list;$('sort').onchange=list;
 $('csv').onclick=async()=>{const t=[['商品名','状態','購入額','販売額','送料','手数料','利益','購入日','販売日','回転日数','メモ'],...view().map(r=>[r.name,ST[r.status],r.buy,r.price??'',r.ship,r.fee,prof(r),r.bought,r.sold,days(r)??'',r.note])].map(a=>a.map(x=>String(x).replace(/[\t\n]/g,' ')).join('\t')).join('\n');try{await navigator.clipboard.writeText(t);toast('コピーしました。Excelに貼り付けられます')}catch(e){toast('コピーできませんでした')}};
 
@@ -151,10 +183,10 @@ let FA,FS,auth,user=null,unsub=null,synced=false,slow,incoming=null,busy=false,l
 const docRef=id=>FS.doc(db,'users',user.uid,'sedori',id);
 const state=m=>{$('state').textContent=m;$('state').hidden=!m};
 const say=m=>{$('bkmsg').textContent=m};
-const show=()=>{const on=!!user&&loaded;$('label').hidden=$('items').hidden=$('add').hidden=$('bkbox').hidden=!on;$('bk').hidden=!user};
+const show=()=>{const on=!!user&&loaded;const a=location.hash==='#analysis';$('label').hidden=$('items').hidden=!on||a;$('an').hidden=!on||!a;$('nav').hidden=$('add').hidden=$('bkbox').hidden=!on;for(const l of $('nav').children){if((l.hash==='#analysis')===a)l.setAttribute('aria-current','page');else l.removeAttribute('aria-current')}$('bk').hidden=!user};
 function wipe(){token++;rows=[];loaded=synced=false;incoming=null;cur=null;filter='all';
  if($('dlg').open)$('dlg').close();clearTimeout(tt);$('toast').hidden=true;$('tmsg').textContent='';$('undo').onclick=null;$('form').reset();$('q').value='';
- for(const x of['facts','flow','chips','list','count','dprofit','err','who','bkask','bkmsg'])$(x).textContent='';$('profit').textContent='—';$('bksure').hidden=true;$('bkyes').disabled=false}
+ for(const x of['facts','flow','chips','list','an','count','dprofit','err','who','bkask','bkmsg'])$(x).textContent='';$('profit').textContent='—';$('bksure').hidden=true;$('bkyes').disabled=$('bknew').disabled=false}
 function enter(u){
  if(unsub){unsub();unsub=null}clearTimeout(slow);wipe();busy=false;user=u;$('lform').hidden=!!u;state('');
  if(u){$('who').textContent=u.email;$('email').value='';$('pw').value='';state('記録を読み込んでいます…');
@@ -184,16 +216,17 @@ $('bkin').onclick=()=>$('bkfile').click();
 $('bkfile').onchange=async e=>{const f=e.target.files[0],u=user;e.target.value='';if(!f)return;incoming=null;$('bksure').hidden=true;
  try{if(f.size>2e7)throw 0;const j=JSON.parse(await f.text());if(user!==u||!synced)return;
   if(j?.app!=='sedori-note'||!Array.isArray(j.records)||!j.records.every(okRec)||new Set(j.records.map(r=>r.id)).size!==j.records.length)throw 0;
-  const all=j.records.map(r=>clean(r.id,r)),have=new Set(rows.map(r=>r.id)),l=all.filter(r=>!have.has(r.id)),n=all.length-l.length;
-  if(!l.length){say('追加する記録はありません。'+(n?n+'件はすでに入っています。':''));return}
-  incoming=l;$('bkask').textContent=l.length+'件を追加します。'+(n?'すでにある'+n+'件はそのままです。':'')+'（購入額の合計 '+yen(sum(l,r=>r.buy))+'、売却済みの利益 '+yen(sum(l.filter(r=>r.status==='sold'),prof))+'）';$('bksure').hidden=false;say('')
+  const all=j.records.map(r=>clean(r.id,r)),have=new Map(rows.map(r=>[r.id,r])),l=all.filter(r=>!have.has(r.id)),c=all.filter(r=>have.has(r.id)&&Object.keys(r).some(k=>r[k]!==have.get(r.id)[k])),n=all.length-l.length-c.length;
+  if(!l.length&&!c.length){say('追加・変更する記録はありません。'+(n?n+'件はすでに同じ内容で入っています。':''));return}
+  incoming={l,c};$('bkask').textContent=(l.length?l.length+'件を追加します。':'')+(c.length?c.length+'件は、今の内容をファイルの内容で上書きします。':'')+(n?n+'件は同じ内容なのでそのままです。':'');$('bkyes').textContent=c.length?'上書きして読み込む':'読み込む';$('bknew').hidden=!(l.length&&c.length);$('bksure').hidden=false;say('')
  }catch(x){say('読み込めませんでした。せどりノートの書き出しファイルを選んでください。')}};
 $('bkno').onclick=()=>{incoming=null;$('bksure').hidden=true};
-$('bkyes').onclick=async()=>{if(!incoming||busy||!synced)return;const u=user,have=new Set(rows.map(r=>r.id)),l=incoming.filter(r=>!have.has(r.id));busy=true;$('bkyes').disabled=true;say('読み込んでいます…');
+const load=async over=>{if(!incoming||busy||!synced)return;const u=user,have=new Set(rows.map(r=>r.id)),l=[...incoming.l.filter(r=>!have.has(r.id)),...(over?incoming.c:[])];busy=true;$('bkyes').disabled=$('bknew').disabled=true;say('読み込んでいます…');
  try{for(let i=0;i<l.length;i+=400){const b=FS.writeBatch(db);for(const{id,...d}of l.slice(i,i+400))b.set(FS.doc(db,'users',u.uid,'sedori',id),d);await b.commit()}
-  if(user===u){incoming=null;$('bksure').hidden=true;say(l.length+'件を追加しました。')}}
+  if(user===u){incoming=null;$('bksure').hidden=true;say(l.length+'件を読み込みました。')}}
  catch(x){if(user===u)say('保存できませんでした。通信を確かめて、もう一度押してください。')}
- if(user===u){busy=false;$('bkyes').disabled=false}};
+ if(user===u){busy=false;$('bkyes').disabled=$('bknew').disabled=false}};
+$('bkyes').onclick=()=>load(true);$('bknew').onclick=()=>load(false);
 (async()=>{
  slow=setTimeout(()=>state('読み込みに時間がかかっています。通信を確かめてください。'),10000);
  const[P,a,f]=await Promise.all(['app','auth','firestore'].map(m=>import(SDK+'firebase-'+m+'.js')));
